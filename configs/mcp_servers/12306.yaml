@@ -1,19 +1,17 @@
 # 12306 China Railway Ticket Query System
 # Source: https://github.com/Joooook/12306-mcp
 # Toolathlon Version: https://github.com/lockon-n/12306-mcp
+# Launched via utils/local_servers/rail_12306_launcher.mjs so that on connect()
+# timeout, SIGTERM kills the entire `npx -> sh -> node` process group instead
+# of leaving an orphaned `node` process holding stdout open (issue #104).
 type: stdio
 name: rail_12306
 params:
-  command: npx
+  command: node
   args:
+    - "${local_servers_paths}/../utils/local_servers/rail_12306_launcher.mjs"
     - "-y"
-    # The task image already ships 12306-mcp in its npm/npx cache. --prefer-offline
-    # makes npx use that cached package and skip the network revalidation request to
-    # the registry, which under high worker concurrency (20-32 containers at once)
-    # can hang and cause intermittent cold-start timeouts. On a cache miss npx falls
-    # back to the network automatically, so this never causes a failure.
-    # - "--prefer-offline"
     - "12306-mcp@0.3.9"
   cwd: "${agent_workspace}"
 cache_tools_list: true
-client_session_timeout_seconds: 20
+client_session_timeout_seconds: 60
