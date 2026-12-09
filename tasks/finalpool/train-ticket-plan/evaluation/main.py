@@ -521,9 +521,9 @@ async def main(args):
     except ToolCallError as e:
         print(f"工具调用出错: (Error when calling the tool): {e}")
         return 2  # 工具调用错误返回码为2
-
-    # close the server (Close the server)
-    await rail_12306_server.cleanup()
+    finally:
+        # close the server (Close the server)
+        await rail_12306_server.cleanup()
 
     print("测试通过... (The test passed)")
     return True
