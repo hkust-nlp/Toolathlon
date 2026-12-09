@@ -985,6 +985,22 @@ ARTIFACT_STASH_DIR=""
 $CONTAINER_RUNTIME exec "$CONTAINER_NAME" \
     rm -rf -- "$CONTAINER_EVAL_RESULT_PATH"
 
+# Remove any agent-planted namespace-package hijack files (issue #100) and
+# refresh trusted evaluation runner code from the host before grading.
+$CONTAINER_RUNTIME exec "$CONTAINER_NAME" \
+    rm -rf -- \
+    /workspace/tasks/__init__.py \
+    /workspace/tasks/__pycache__ \
+    /workspace/tasks/finalpool/__init__.py \
+    /workspace/tasks/finalpool/__pycache__ \
+    "$CONTAINER_TASK_PATH/__init__.py" \
+    "$CONTAINER_TASK_PATH/__pycache__" \
+    /workspace/utils \
+    /workspace/scripts
+$CONTAINER_RUNTIME exec "$CONTAINER_NAME" mkdir -p /workspace/utils /workspace/scripts
+$CONTAINER_RUNTIME cp "$PROJECT_ROOT/utils/." "$CONTAINER_NAME:/workspace/utils/"
+$CONTAINER_RUNTIME cp "$PROJECT_ROOT/scripts/." "$CONTAINER_NAME:/workspace/scripts/"
+
 # Step 6: Container evaluation
 echo ""
 echo "Step 6: Running evaluation in container..."

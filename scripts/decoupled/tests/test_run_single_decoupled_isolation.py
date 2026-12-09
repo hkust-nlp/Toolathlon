@@ -122,6 +122,44 @@ class DecoupledIsolationRunnerTests(unittest.TestCase):
             'TOOLATHLON_PARENT_CAPTURES_RUN_LOG=1', decoupled_branch
         )
 
+    def test_pre_eval_cleans_namespace_hijack_and_refreshes_runner_code(self) -> None:
+        containerized_script = (
+            Path(__file__).resolve().parents[2] / "run_single_containerized.sh"
+        ).read_text(encoding="utf-8")
+
+        for name, script_text, restore_marker, eval_marker in (
+            (
+                "run_single_decoupled.sh",
+                self.script,
+                "task_artifact_guard restore",
+                "# Step 6: Container evaluation",
+            ),
+            (
+                "run_single_containerized.sh",
+                containerized_script,
+                "task_artifact_guard restore",
+                'echo "Step 3.5: Running evaluation with trusted config..."',
+            ),
+        ):
+            restore_pos = script_text.find(restore_marker)
+            eval_pos = script_text.find(eval_marker, restore_pos)
+            self.assertNotEqual(restore_pos, -1, name)
+            self.assertNotEqual(eval_pos, -1, name)
+            segment = script_text[restore_pos:eval_pos]
+            self.assertIn("/workspace/tasks/__init__.py", segment, name)
+            self.assertIn("/workspace/tasks/finalpool/__init__.py", segment, name)
+            self.assertIn('"$CONTAINER_TASK_PATH/__init__.py"', segment, name)
+            self.assertIn(
+                '$CONTAINER_RUNTIME cp "$PROJECT_ROOT/utils/." "$CONTAINER_NAME:/workspace/utils/"',
+                segment,
+                name,
+            )
+            self.assertIn(
+                '$CONTAINER_RUNTIME cp "$PROJECT_ROOT/scripts/." "$CONTAINER_NAME:/workspace/scripts/"',
+                segment,
+                name,
+            )
+
 
 if __name__ == "__main__":
     unittest.main()
