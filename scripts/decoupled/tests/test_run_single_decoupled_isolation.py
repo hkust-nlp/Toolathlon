@@ -122,6 +122,22 @@ class DecoupledIsolationRunnerTests(unittest.TestCase):
             'TOOLATHLON_PARENT_CAPTURES_RUN_LOG=1', decoupled_branch
         )
 
+    def test_host_container_socket_is_gated_on_k8s_server(self) -> None:
+        containerized_script = (
+            Path(__file__).resolve().parents[2] / "run_single_containerized.sh"
+        ).read_text(encoding="utf-8")
+
+        for name, script_text in (
+            ("run_single_decoupled.sh", self.script),
+            ("run_single_containerized.sh", containerized_script),
+        ):
+            gate_pos = script_text.find('if [ "$NEEDS_CONTAINER_SOCKET" = "true" ]; then')
+            docker_sock_pos = script_text.find("/var/run/docker.sock:/var/run/docker.sock")
+            self.assertNotEqual(gate_pos, -1, name)
+            self.assertNotEqual(docker_sock_pos, -1, name)
+            self.assertLess(gate_pos, docker_sock_pos, name)
+            self.assertIn('print("true" if "k8s" in servers else "false")', script_text, name)
+
 
 if __name__ == "__main__":
     unittest.main()
