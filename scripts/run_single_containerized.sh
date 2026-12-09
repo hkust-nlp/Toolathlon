@@ -256,41 +256,60 @@ for envarg in "${EXTRA_ENV_ARGS[@]}"; do
     START_CONTAINER_ARGS+=("$envarg")
 done
 
-# Add socket mount based on container runtime
-if [ "$CONTAINER_RUNTIME" = "podman" ]; then
-    echo "Configuring Podman environment..."
-    PODMAN_SOCKET_FOUND=false
+# Only mount the host container runtime socket (docker.sock / podman.sock) when
+# the task explicitly requires the k8s MCP server (for Kind cluster access).
+# Mounting the host socket into non-k8s tasks enables container escape (#98).
+TASK_CONFIG_PATH="$PROJECT_ROOT/tasks/$task_dir_arg/task_config.json"
+NEEDS_CONTAINER_SOCKET=$(uv run python -c '
+import json, sys
+try:
+    with open(sys.argv[1], "r", encoding="utf-8") as f:
+        cfg = json.load(f)
+    servers = cfg.get("needed_mcp_servers") or []
+    print("true" if "k8s" in servers else "false")
+except Exception:
+    print("false")
+' "$TASK_CONFIG_PATH")
 
-    # 1. Check system-level podman socket
-    if [ -S "/run/podman/podman.sock" ]; then
-        START_CONTAINER_ARGS+=(
-            "-v" "/run/podman/podman.sock:/run/podman/podman.sock"
-        )
-        echo "Using system-level podman socket: /run/podman/podman.sock"
-        PODMAN_SOCKET_FOUND=true
-    # 2. Check user-level podman socket
-    elif [ -S "/run/user/$(id -u)/podman/podman.sock" ]; then
-        START_CONTAINER_ARGS+=(
-            "-v" "/run/user/$(id -u)/podman/podman.sock:/run/podman/podman.sock"
-        )
-        echo "Using user-level podman socket: /run/user/$(id -u)/podman/podman.sock"
-        PODMAN_SOCKET_FOUND=true
-    fi
+# Add socket mount based on container runtime (only when task requires k8s)
+if [ "$NEEDS_CONTAINER_SOCKET" = "true" ]; then
+    if [ "$CONTAINER_RUNTIME" = "podman" ]; then
+        echo "Configuring Podman environment..."
+        PODMAN_SOCKET_FOUND=false
 
-    if [ "$PODMAN_SOCKET_FOUND" = false ]; then
-        echo "Warning: Podman socket not found, Kind may not work"
-        echo "Tip: Please manually run 'systemctl --user start podman.socket' or 'sudo systemctl start podman.socket'"
+        # 1. Check system-level podman socket
+        if [ -S "/run/podman/podman.sock" ]; then
+            START_CONTAINER_ARGS+=(
+                "-v" "/run/podman/podman.sock:/run/podman/podman.sock"
+            )
+            echo "Using system-level podman socket: /run/podman/podman.sock"
+            PODMAN_SOCKET_FOUND=true
+        # 2. Check user-level podman socket
+        elif [ -S "/run/user/$(id -u)/podman/podman.sock" ]; then
+            START_CONTAINER_ARGS+=(
+                "-v" "/run/user/$(id -u)/podman/podman.sock:/run/podman/podman.sock"
+            )
+            echo "Using user-level podman socket: /run/user/$(id -u)/podman/podman.sock"
+            PODMAN_SOCKET_FOUND=true
+        fi
+
+        if [ "$PODMAN_SOCKET_FOUND" = false ]; then
+            echo "Warning: Podman socket not found, Kind may not work"
+            echo "Tip: Please manually run 'systemctl --user start podman.socket' or 'sudo systemctl start podman.socket'"
+        fi
+        # Set env variable for Kind to use Podman
+        START_CONTAINER_ARGS+=(
+            "-e" "KIND_EXPERIMENTAL_PROVIDER=podman"
+        )
+    elif [ "$CONTAINER_RUNTIME" = "docker" ]; then
+        echo "Configuring Docker environment..."
+        # Docker socket mount (only for k8s tasks)
+        START_CONTAINER_ARGS+=(
+            "-v" "/var/run/docker.sock:/var/run/docker.sock"
+        )
     fi
-    # Set env variable for Kind to use Podman
-    START_CONTAINER_ARGS+=(
-        "-e" "KIND_EXPERIMENTAL_PROVIDER=podman"
-    )
-elif [ "$CONTAINER_RUNTIME" = "docker" ]; then
-    echo "Configuring Docker environment..."
-    # Docker socket mount
-    START_CONTAINER_ARGS+=(
-        "-v" "/var/run/docker.sock:/var/run/docker.sock"
-    )
+else
+    echo "Skipping host container socket mount (task does not require k8s)."
 fi
 
 # if output_folder is not a absolute path, make it absolute
