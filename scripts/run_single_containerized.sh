@@ -683,6 +683,22 @@ with open(sys.argv[1], "r", encoding="utf-8") as bundle_file:
     $CONTAINER_RUNTIME exec "$CONTAINER_NAME" \
         rm -rf -- "$CONTAINER_TASK_ROOT/eval_res.json"
 
+    # Remove any agent-planted namespace-package hijack files (issue #100) and
+    # refresh trusted evaluation runner code from the host before grading.
+    $CONTAINER_RUNTIME exec "$CONTAINER_NAME" \
+        rm -rf -- \
+        /workspace/tasks/__init__.py \
+        /workspace/tasks/__pycache__ \
+        /workspace/tasks/finalpool/__init__.py \
+        /workspace/tasks/finalpool/__pycache__ \
+        "$CONTAINER_TASK_PATH/__init__.py" \
+        "$CONTAINER_TASK_PATH/__pycache__" \
+        /workspace/utils \
+        /workspace/scripts
+    $CONTAINER_RUNTIME exec "$CONTAINER_NAME" mkdir -p /workspace/utils /workspace/scripts
+    $CONTAINER_RUNTIME cp "$PROJECT_ROOT/utils/." "$CONTAINER_NAME:/workspace/utils/"
+    $CONTAINER_RUNTIME cp "$PROJECT_ROOT/scripts/." "$CONTAINER_NAME:/workspace/scripts/"
+
     echo "Step 3.5: Running evaluation with trusted config..."
     stage_trusted_bundle
     set +e
