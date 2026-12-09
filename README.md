@@ -22,6 +22,8 @@ Toolathlon is a benchmark to assess language agents' general tool use in realist
 </div>
 
 ## News
+[2026.12.09] ⚠️ **Notice:** The official public evaluation service is currently suspended; we will announce separately when it resumes. In the meantime, please follow the local setup guide below to run evaluations on your own machine.
+
 [2026.07.09] 📣 We have also uploaded trajectories for Muse Spark 1.1 to the [**Toolathlon-Verified** trajectories](https://huggingface.co/datasets/hkust-nlp/Toolathlon-Verified_Trajectories/tree/main) dataset on Hugging Face.
 
 [2026.06.30] 🎉 **Toolathlon-Verified** is released. This release marks the verified final version of Toolathlon, with task prompts, ground truths, and evaluators reviewed and aligned for the final benchmark release. We have also uploaded trajectories for 8 models to the [**Toolathlon-Verified** trajectories](https://huggingface.co/datasets/hkust-nlp/Toolathlon-Verified_Trajectories/tree/main) dataset on Hugging Face.
@@ -43,6 +45,9 @@ We also provide a sandboxed version of Toolathlon in the [`toolathlon-sandbox`](
 > 4. If you have an API endpoint and just want to test your model, you can contact us (jlini@cse.ust.hk) and we are happy to help you run evaluation on Toolathlon with your given API endpoint.
 
 ### Using Our Public Evaluation Service 
+> [!IMPORTANT]
+> **Service Notice:** The official public evaluation service is currently suspended, and the resumption date will be announced separately. Please set up and run Toolathlon locally using the instructions below in the meantime.
+
 We provide Toolathlon evaluation as a service on public servers, where we have set up all the required MCP accounts and you don't need to worry about the setup -- you don't even need to install any MCP-related dependencies, and evaluation can be run by communicating with our public server:
 ```bash
 # Quick running for one task:
