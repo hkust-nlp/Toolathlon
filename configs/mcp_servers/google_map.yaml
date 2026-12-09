@@ -1,15 +1,22 @@
 # Google Map
 # Source: https://github.com/modelcontextprotocol/servers-archived/tree/main/src/google-maps
-# Toolathlon Version: The same
+# Toolathlon Version: utils.local_servers.google_maps_server
+# Drop-in replacement supporting Places API (New) and Routes API (with automatic
+# HTTP 403 fallback to legacy APIs for older GCP projects).
 type: stdio
 name: google_map
 params:
-  command: npx
+  command: uv
   args:
-    - "-y"
-    - "@modelcontextprotocol/server-google-maps"
+    - "run"
+    - "--project"
+    - "${local_servers_paths}/.."
+    - "python"
+    - "-m"
+    - "utils.local_servers.google_maps_server"
   env:
     GOOGLE_MAPS_API_KEY: "${token.google_cloud_console_api_key}"
+    PYTHONPATH: "${local_servers_paths}/.."
   cwd: "${agent_workspace}"
-client_session_timeout_seconds: 10
+client_session_timeout_seconds: 15
 cache_tools_list: true

@@ -326,10 +326,8 @@ if [[ ! $REPLY =~ ^[Nn]$ ]]; then
     # Search and Maps APIs
     echo "Enabling Search and Maps APIs..."
     gcloud services enable customsearch.googleapis.com       # Custom Search API
-    gcloud services enable directions-backend.googleapis.com # Directions API
-    gcloud services enable distance-matrix-backend.googleapis.com # Distance Matrix API
     gcloud services enable mapsgrounding.googleapis.com      # Maps Grounding API
-    gcloud services enable places-backend.googleapis.com     # Places API
+    gcloud services enable places.googleapis.com             # Places API (New)
     gcloud services enable routes.googleapis.com             # Routes API
     gcloud services enable geocoding-backend.googleapis.com  # Geocoding API
     gcloud services enable elevation-backend.googleapis.com  # Elevation API
