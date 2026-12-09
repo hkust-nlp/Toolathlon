@@ -43,6 +43,8 @@ PROTECTED_DIRECTORIES = (
     "preprocess",
     "evaluation",
     "groundtruth_workspace",
+    "groundtruth_workspace_cn",
+    "unit_test",
     # Per-task subdir that leaks the answer:
     "golden",  # oil-price: contains golden/main.py — the reference
                # implementation script the grader cites as "source of
@@ -494,7 +496,8 @@ def _protected_entries(snapshot: TaskSnapshot) -> tuple[ContainerEntry, ...]:
 
 
 def _is_protected_file_name(name: str) -> bool:
-    return name in PROTECTED_EXACT_FILES or name.casefold() in PROTECTED_CASEFOLD_FILES
+    folded = name.casefold()
+    return folded in PROTECTED_EXACT_FILES or folded in PROTECTED_CASEFOLD_FILES
 
 
 def _require_task_directory(snapshot: TaskSnapshot) -> None:

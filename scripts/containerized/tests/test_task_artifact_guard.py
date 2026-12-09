@@ -353,6 +353,48 @@ class TaskArtifactGuardTests(unittest.TestCase):
             cleanup_stash(unmarked)
         self.assertTrue(unmarked.exists())
 
+    def test_stashes_mixed_case_exact_files_and_additional_gt_dirs(self) -> None:
+        self._mkdir_with_file("evaluation", "main.py", "TRUSTED")
+        self._mkdir_with_file("groundtruth_workspace_cn", "ans.json", '{"cn": true}')
+        self._mkdir_with_file("unit_test", "Processed.xlsx", "OLD_KEY")
+        mixed_case_files = (
+            "RESTRUCTURE_SUMMARY.md",
+            "EVALUATION_ENHANCEMENT_REPORT.md",
+            "Note.md",
+            "station_English_name.txt",
+        )
+        for fname in mixed_case_files:
+            (self.task_root / fname).write_text(f"secret:{fname}", encoding="utf-8")
+
+        stash_dir = self._stash()
+
+        self.assertFalse((self.task_root / "groundtruth_workspace_cn").exists())
+        self.assertFalse((self.task_root / "unit_test").exists())
+        for fname in mixed_case_files:
+            self.assertFalse((self.task_root / fname).exists(), f"{fname} should be stashed")
+
+        restore_artifacts(
+            RUNTIME,
+            CONTAINER,
+            TASK_PATH,
+            stash_dir,
+            client=self.client,
+        )
+
+        self.assertEqual(
+            (self.task_root / "groundtruth_workspace_cn" / "ans.json").read_text(encoding="utf-8"),
+            '{"cn": true}',
+        )
+        self.assertEqual(
+            (self.task_root / "unit_test" / "Processed.xlsx").read_text(encoding="utf-8"),
+            "OLD_KEY",
+        )
+        for fname in mixed_case_files:
+            self.assertEqual(
+                (self.task_root / fname).read_text(encoding="utf-8"),
+                f"secret:{fname}",
+            )
+
 
 class ContainerRuntimeClientTests(unittest.TestCase):
     def test_nonzero_subprocess_return_is_always_an_error(self) -> None:
