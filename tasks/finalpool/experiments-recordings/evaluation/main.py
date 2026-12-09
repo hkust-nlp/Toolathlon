@@ -442,19 +442,23 @@ def main():
     
     # Query database content (Layer-2: retry the read+compare to absorb Notion
     # propagation lag where a recent write hasn't surfaced yet).
+    last_report = None
+
     def _query_and_compare():
+        nonlocal last_report
         pages = notion_query_database(notion_token, db_id)
         notion_rows: List[Dict] = []
         for p in pages:
             notion_rows.append(extract_db_row_values(p, headers))
         report = compare_with_notion(gt_rows, notion_rows, headers)
         report["num_gt_rows"] = len(gt_rows)
+        last_report = report
         if not report.get("ok", False):
             error_msg = f"Notion comparison failed! Matched: {report.get('matched', 0)}/{report.get('total', 0)}"
             if report.get("diffs"):
                 error_msg += f", Differences: {len(report.get('diffs', []))}"
             return False, (error_msg, report)
-        return True, (None, report)
+        return True, None
 
     ok, payload = grade_with_retry(_query_and_compare, max_attempts=4)
     if not ok:
@@ -464,8 +468,7 @@ def main():
         else:
             error_msg = str(payload)
         raise RuntimeError(error_msg)
-    _, report = payload
-    print(json.dumps(report, ensure_ascii=False))
+    print(json.dumps(last_report, ensure_ascii=False))
 
 
 if __name__ == "__main__":
