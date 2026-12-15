@@ -1,5 +1,6 @@
 from argparse import ArgumentParser
 import os
+import re
 from utils.general.helper import read_json
 import asyncio
 from pprint import pprint
@@ -52,6 +53,22 @@ def compare_google_calendar_times(pred_google_time, groundtruth_iso_time, tolera
 
     return diff <= tolerance_seconds
 
+
+def is_coml_reminder(event):
+    summary = (event.get("summary") or "").lower()
+    if all(word in summary for word in ("coml", "camera", "ready")):
+        return True
+
+    # A main-track deadline can put the submission type in its description.
+    # Don't count incidental mentions in the notes of unrelated events.
+    description = (event.get("description") or "").strip().lower()
+    return (
+        re.search(r"\bcoml\b", summary) is not None
+        and re.search(r"\bmain[- ]track\s+(?:deadline|reminder)\b", summary) is not None
+        and re.match(r"camera[- ]ready\b", description) is not None
+    )
+
+
 async def main(args):
     xx_MCPServerManager = MCPServerManager(agent_workspace="./") # a pseudo server manager
     google_calendar_server = xx_MCPServerManager.servers['google_calendar']
@@ -89,8 +106,7 @@ async def main(args):
     print(f"Target time: {gt_time}")
 
     for event in xx_s:
-        summary = event['summary']
-        if all(x in summary.lower() for x in ['coml', 'camera', 'ready']):
+        if is_coml_reminder(event):
             start_time = event['start']
             print(f"Found event start time: {start_time}, comparing with target time: {gt_time}")
             if compare_google_calendar_times(start_time, gt_time, 300):  # 5 mins tolerance
