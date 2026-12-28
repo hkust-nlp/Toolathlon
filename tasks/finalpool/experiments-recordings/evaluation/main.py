@@ -157,7 +157,9 @@ def aggregate_best_by_benchmark_and_best_step(rows: List[Dict], headers: List[st
                     val = float(row[key])
                     best_val = val if best_val is None else max(best_val, val)
             if best_val is not None:
-                step_metric_values[step][h] = best_val
+                # Same-named runs can report the same benchmark at the same step.
+                metrics = step_metric_values[step]
+                metrics[h] = max(metrics.get(h, best_val), best_val)
 
     best_per_bench: Dict[str, float] = {}
     for h in headers:
